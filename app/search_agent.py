@@ -1,14 +1,7 @@
 import asyncio
 import os
-import re
 from app import OriginAgent
 from app import FaissEmbeddings
-
-def extract_output(model_output):
-    match = re.search(r'</think>\s*(.*?)$', model_output, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    return None
 
 class SearchAgent:
     def __init__(self,folder_path: str,index_name: str,database_url:str,config_url:str):
@@ -18,13 +11,13 @@ class SearchAgent:
         self.origin = OriginAgent(config_url=config_url,database_url=database_url,prompt=self.prompt)
     async def search(self,query,fil: dict = None):
         chain = self.origin.return_chain()
-        result = chain.invoke(query)
-        output = extract_output(result)
+        result = await chain.ainvoke({"input": query})
+        output = result.strip()
         print(str(output))
-        if output=='nosearch':
+        if not output or output=='nosearch':
             return []
         new_output = str(output)
-        search_result = self.embedding.research(new_output,k=128718,fil=fil)
+        search_result = self.embedding.research(query,k=128718,fil=fil)
         first_results = []
         page_results = []
 

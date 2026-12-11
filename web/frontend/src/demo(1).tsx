@@ -1,3 +1,4 @@
+import type { ChatProps, Message } from '@kousum/semi-ui-vue/dist/chat/interface';
 import { Chat, Radio, RadioGroup } from '@kousum/semi-ui-vue';
 import { defineComponent, ref,onMounted,type PropType  } from 'vue';//
 
@@ -50,13 +51,13 @@ const DefaultChat = defineComponent({
   },
   
   setup(props) {
-    const message = ref(defaultMessage);
-    const mode = ref('bubble');
-    const align = ref('leftRight');
+    const message = ref<Message[]>(defaultMessage);
+    const mode = ref<NonNullable<ChatProps['mode']>>('bubble');
+    const align = ref<NonNullable<ChatProps['align']>>('leftRight');
 
     const fetchMessages = async () => {//网页取数据
     try {
-    const response = await fetch('http://47.94.240.154:8000/chat/talks');
+    const response = await fetch('/api/chat/talks');
     const data = await response.json();
     const records = data[props.chatId].record; // 假设你想要获取talk_001的记录
     message.value = records;
@@ -69,7 +70,7 @@ onMounted(() => {
   fetchMessages();
 });
 
-const onMessageSend = async (content, attachment) => {
+const onMessageSend: NonNullable<ChatProps['onMessageSend']> = async (content, attachment) => {
     try {
       // 添加用户消息
       // const userMessage = {
@@ -90,10 +91,10 @@ const onMessageSend = async (content, attachment) => {
         content: '',
       };
       message.value = [...message.value, assistantMessage];
-      // console.log(`http://47.94.240.154:8000/chat/${props.chatId}`)
+      // console.log(`/api/chat/${props.chatId}`)
 
       // 发起流式请求
-      const response = await fetch(`http://47.94.240.154:8000/chat/${props.chatId}`, {
+      const response = await fetch(`/api/chat/${props.chatId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -105,6 +106,7 @@ const onMessageSend = async (content, attachment) => {
         throw new Error('Network response was not ok');
       }
 
+      if (!response.body) throw new Error('Response stream is unavailable');
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
 
@@ -134,14 +136,14 @@ const onMessageSend = async (content, attachment) => {
     }
   };
     
-    const onChatsChange = (chats) => {
-      message.value = chats;
+    const onChatsChange: NonNullable<ChatProps['onChatsChange']> = (chats) => {
+      message.value = chats ?? [];
     };
 
-    const onMessageReset = (e) => {
+    const onMessageReset: NonNullable<ChatProps['onMessageReset']> = (e) => {
       setTimeout(() => {
         const lastMessage = message.value[message.value.length - 1];
-        const newLastMessage = {
+        const newLastMessage: Message = {
           ...lastMessage,
           status: 'complete',
           content: 'This is a mock reset message.',

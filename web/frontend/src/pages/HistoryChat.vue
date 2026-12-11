@@ -41,8 +41,10 @@
 <script setup lang="ts" name="History">
 import { RouterLink } from 'vue-router';
 import { useChatStore } from '@/store/Chat';
+import { onMounted } from 'vue';
 
 const chatStore = useChatStore();
+onMounted(() => chatStore.fetchMessages());
 
 /* 删除一条对话（原生 confirm，轻量） */
 async function del(id: string) {
@@ -50,7 +52,7 @@ async function del(id: string) {
 
   try {
     // 1) 真正删除服务器数据
-    await fetch(`http://47.94.240.154:8000/chat/${id}`, {
+    await fetch(`/api/chat/${id}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' }
     });

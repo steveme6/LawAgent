@@ -9,3 +9,9 @@ wheels/
 # Virtual environments
 .venv
 .idea
+.cache/
+.env
+.env.*
+!.env.example
+app/faiss_db_dashscope*/
+app/faiss_db_bge_m3*/

@@ -14,7 +14,7 @@ from app.agent_db import AgentDB
 
 app = FastAPI()
 
-agent_db = AgentDB('./history_db/multiply.db/')
+agent_db = AgentDB('./history_db/multiply.db')
 
 # 测试回答
 markdown =  """
@@ -120,10 +120,6 @@ async def add_message_to_talk(talk_id: str, request: Request):
                 async for chunk in new_agent.run(query=content, username=str(talk_id)):
                     # for char in chunk:
                         # yield char
-                    if chunk == '<think>':
-                        chunk = '<!--'
-                    elif chunk == '</think>':
-                        chunk = '-->'
                     yield chunk
                     await asyncio.sleep(0.05)  # 控制输出速度（可选）
                 new_agent.save_history()

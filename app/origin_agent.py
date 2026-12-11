@@ -4,20 +4,19 @@ import sqlite3
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableWithMessageHistory,RunnableConfig
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 import asyncio
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-from app.config_parser import get_config
+from app.model_config import model_connection
 """基本agent"""
 class OriginAgent:
     def __init__(self,database_url:str,config_url:str,prompt="你是一个智能助手，使用用中文回答\n\n{input}"):
         """初始化聊天模型"""
-        baseurl=get_config("ollama", "BASE_URL", config_url)
-        model=get_config("ollama", "MODEL", config_url)
-        self.chat_model = ChatOllama(
-            base_url=baseurl,
-            model=model,
-            num_ctx=8192
+        self.chat_model = ChatOpenAI(
+            **model_connection("LLM"),
+            temperature=0,
+            timeout=60,
+            max_retries=2,
         )
         self.result = ""
         self.prompt = ChatPromptTemplate.from_template(prompt)
@@ -43,13 +42,15 @@ class OriginAgent:
     """可调用问答接口"""
     async def ask_agent(self, input_text: str):
         """流式响应生成器"""
-        for chunk in self.runnable_with_history.stream({"input": input_text},config=self.config):
+        async for chunk in self.runnable_with_history.astream({"input": input_text},config=self.config):
             self.result+=chunk
             yield chunk
 
     def get_session_history(self,session_id):
         """获取历史"""
-        return SQLChatMessageHistory(session_id=session_id,connection=f'sqlite:///{self.database}')
+        return SQLChatMessageHistory(session_id=session_id,
+                                     connection=f'sqlite+aiosqlite:///{self.database}',
+                                     async_mode=True)
 
     """给予final_agent的输入"""
     def get_session_history2(self,session_id):

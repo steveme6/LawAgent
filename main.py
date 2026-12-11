@@ -1,15 +1,9 @@
 import asyncio
-import re
 import sys
 from app import FinalAgent, AgentDB
 from app import OriginAgent
 from app import SearchAgent
 import os
-def extract_output(model_output):
-    match = re.search(r'<think>\s*(.*?)$', model_output, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    return None
 class MultipleAgent():
     def __init__(self):
         self.config_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "./config/config.ini"))
@@ -17,8 +11,8 @@ class MultipleAgent():
 
         self.origin_agent = OriginAgent(config_url=self.config_path, database_url=self.database_path, prompt="你是一个智能助手，使用用中文回答，查询结果是由用户输入所产生的结果，你需要结合历史记录并提取和用户输入要求最接近的数据库查询结果，以此来回答用户输入,注意，请重点关注用户输入和上一历史记录！！！如输入的查询结果没有结果或不相关，就忽略查询，结合上一历史记录自行对用户输入进行回答。上一历史记录和用户输入和数据库查询结果：{input}")
         self.final_agent = None
-        self.search_agent = SearchAgent("app/faiss_db","law_index", database_url=self.database_path, config_url=self.config_path)
-        self.agent_db=AgentDB(os.path.abspath(os.path.join(os.path.dirname(__file__), "./history_db/multiply.db/")))
+        self.search_agent = SearchAgent(os.environ.get("FAISS_INDEX_DIR", "app/faiss_db"),"law_index", database_url=self.database_path, config_url=self.config_path)
+        self.agent_db=AgentDB(os.path.abspath(os.path.join(os.path.dirname(__file__), "./history_db/multiply.db")))
         self.username = ""
         self.query = ""
         self.search_results = ""
@@ -48,6 +42,7 @@ class MultipleAgent():
                 new_query = new_query[0]+new_query[1][:1]
             else:
                 new_query = new_query[0]+new_query[1]
+        new_query = new_query[:3]
         self.search_results = str(new_query)
 
         # yield "查询agent查询结果:\n"
@@ -65,21 +60,13 @@ class MultipleAgent():
             history = {}
         async for word in self.origin_agent.ask_agent("\n数据库查询结果如下："+str(new_query)+"\n请注意用户的输入是："+query+"\n上一对话历史记录："+str(history)):
             self.origin_response+=word
-            if word == '<think>':
-                word = '<!--'
-            elif word == '</think>':
-                word = '-->'
             yield word
-        new_results = extract_output(self.origin_agent.result)
+        new_results = self.origin_response
         yield "\n\n### 总结agent:\n\n"
 
         self.final_agent = FinalAgent(database_url=self.database_path,config_url=self.config_path,last_result=str(new_results))
         async for chunk in self.final_agent.conclusion():
             self.final_response+=chunk
-            if chunk == '<think>':
-                chunk = '<!--'
-            elif chunk == '</think>':
-                chunk = '-->'
             yield chunk
 
 async def main():

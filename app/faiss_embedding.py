@@ -1,18 +1,15 @@
 import uuid
 from langchain_community.docstore import InMemoryDocstore
 from langchain_core.documents import Document
-from langchain_ollama import OllamaEmbeddings
 from langchain_community.vectorstores import FAISS
 import faiss
-from app.config_parser import get_config
+from app.embeddings import create_embeddings
 from typing import Optional
 
 class FaissEmbeddings:
     def __init__(self, config_url:str,folder_path: Optional[str] = None,index_name: Optional[str] = None):
         """初始化"""
-        base_url = get_config("ollama", "BASE_URL", config_url)
-        model = get_config("ollama", "MODEL", config_url)
-        self.embeddings = OllamaEmbeddings(base_url=base_url, model=model)
+        self.embeddings = create_embeddings()
 
         if folder_path and index_name:
             self.vectorstore = FAISS.load_local(
@@ -21,6 +18,8 @@ class FaissEmbeddings:
                 allow_dangerous_deserialization=True,
                 index_name=index_name,
             )
+            if self.embeddings.dimensions and self.vectorstore.index.d != self.embeddings.dimensions:
+                raise ValueError("Embedding dimensions differ from the index; rebuild into a new directory")
         else:
             embedding_dim = len(self.embeddings.embed_query("test"))
             index = faiss.IndexHNSWFlat(embedding_dim, 32)

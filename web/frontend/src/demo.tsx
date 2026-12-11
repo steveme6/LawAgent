@@ -1,7 +1,9 @@
+import type { ChatProps, Message } from '@kousum/semi-ui-vue/dist/chat/interface';
 import { Chat, Radio, RadioGroup } from '@kousum/semi-ui-vue';
 import { defineComponent, ref } from 'vue';
 import { getNewTalkId } from '@/utils/newTalkId';
 import { onMounted } from 'vue';
+import { useChatStore } from '@/store/Chat';
 
 // import { useHistortChatStore } from './store/HistoryChat';
 // const historychat = useHistortChatStore();
@@ -50,10 +52,11 @@ const uploadProps = { action: 'https://api.semi.design/upload' }
 const uploadTipProps = { content: '自定义上传按钮提示信息' }
 
 const DefaultChat = defineComponent(() => {
+  const chatStore = useChatStore();
 
-  const message = ref(defaultMessage);
-  const mode = ref('bubble');
-  const align = ref('leftRight');
+  const message = ref<Message[]>(defaultMessage);
+  const mode = ref<NonNullable<ChatProps['mode']>>('bubble');
+  const align = ref<NonNullable<ChatProps['align']>>('leftRight');
 
   let newId=' '
   const handleCreate = async () => {
@@ -66,7 +69,7 @@ const DefaultChat = defineComponent(() => {
   }
 }
   onMounted(() => {handleCreate()})
-  const onMessageSend = async (content, attachment) => {
+  const onMessageSend: NonNullable<ChatProps['onMessageSend']> = async (content, attachment) => {
     try {
       const assistantMessageId = getId();
       const assistantMessage = {
@@ -79,10 +82,10 @@ const DefaultChat = defineComponent(() => {
 
       // 发起流式请求
       newId = newId.replace(/^"(.*)"$/, '$1');
-      let web='http://47.94.240.154:8000/chat/'+newId
+      let web='/api/chat/'+newId
       console.log(web)
-      // console.log(`http://47.94.240.154:8000/chat/${newId}`)
-      const response = await fetch(`http://47.94.240.154:8000/chat/${newId}`, {
+      // console.log(`/api/chat/${newId}`)
+      const response = await fetch(`/api/chat/${newId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -94,6 +97,7 @@ const DefaultChat = defineComponent(() => {
         throw new Error('Network response was not ok');
       }
 
+      if (!response.body) throw new Error('Response stream is unavailable');
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
 
@@ -101,6 +105,7 @@ const DefaultChat = defineComponent(() => {
         reader.read().then(({ done, value }) => {
           if (done) {
             console.log('流式数据接收完成');
+            void chatStore.fetchMessages();
             return;
           }
           const chunk = decoder.decode(value, { stream: true });
@@ -123,14 +128,14 @@ const DefaultChat = defineComponent(() => {
   };
   
 
-  const onChatsChange = (chats) => {
-    message.value = chats;
+  const onChatsChange: NonNullable<ChatProps['onChatsChange']> = (chats) => {
+    message.value = chats ?? [];
   };
 
-  const onMessageReset = (e) => {
+  const onMessageReset: NonNullable<ChatProps['onMessageReset']> = (e) => {
     setTimeout(() => {
       const lastMessage = message.value[message.value.length - 1];
-      const newLastMessage = {
+      const newLastMessage: Message = {
         ...lastMessage,
         status: 'complete',
         content: 'This is a mock reset message.',

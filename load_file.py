@@ -4,19 +4,16 @@ import os
 import glob
 from langchain_community.docstore import InMemoryDocstore
 from langchain_core.documents import Document
-from langchain_ollama import OllamaEmbeddings
 from langchain_community.vectorstores import FAISS
 import faiss
-from app.config_parser import get_config
+from app.embeddings import create_embeddings
 from typing import Optional
 
 
 class FaissEmbeddings:
     def __init__(self, folder_path: Optional[str] = None):
         """初始化"""
-        base_url = get_config("ollama", "BASE_URL", "config/config_embedding.ini")
-        model = get_config("ollama", "MODEL", "config/config_embedding.ini")
-        self.embeddings = OllamaEmbeddings(base_url=base_url, model=model)
+        self.embeddings = create_embeddings()
 
         if folder_path:
             self.vectorstore = FAISS.load_local(

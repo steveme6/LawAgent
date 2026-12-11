@@ -1,5 +1,13 @@
 [简体中文](./README_zh.md)|English
-# Installation Guide
+# LawAgent
+
+The current development setup uses **local FlagEmbedding + BAAI/bge-m3** for embeddings and an **OpenAI-compatible cloud API** for answer generation. The tested generation model is DashScope `qwen-plus-2025-07-14` with thinking disabled.
+
+See the [current setup guide](./README_zh.md) and [optimization plan](./优化计划.md). Configure credentials in a local `.env` using `.env.example`. Model weights, generated indexes, caches, and API keys are not included in these changes; download the model and rebuild a matching index before running retrieval.
+
+## Original installation guide
+
+The instructions below describe the original Ollama setup. Use the guide above for the current FlagEmbedding configuration.
 This project provides an intelligent agent for legal applications, offering knowledge-based Q&A functionality utilizing Faiss vector retrieval and LangChain.
 1. Install Ollama locally as per the instructions on the official website (https://ollama.com/).  
 2. Pull the desired LLM model and Embedding model using the following commands in your terminal:  
